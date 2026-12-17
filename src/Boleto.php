@@ -98,17 +98,30 @@ class Boleto {
      * Retorna a situacao atual do boleto (emitido, pago, cancelado, etc)
      *
      * @param string $codigoIDBoleto    Codigo de identificacao do boleto bancario
+     * @param int|null $timeout         Timeout em segundos para a chamada (opcional)
      * @return array                    Array associativo contendo o status de sucesso (indice status) e um array 
      *                                  com os valores do boleto (indice value) conforme especificacao WS - Boleto Bancario
      */
-    public function situacao($codigoIDBoleto){
+    public function situacao($codigoIDBoleto, $timeout = null) {
         $return = array('status' => False, 'value' => "");
         
+        $timeoutAnterior = $this->clienteSoap->timeout;
+        $responseTimeoutAnterior = $this->clienteSoap->response_timeout;
+        if ($timeout !== null) {
+            $this->clienteSoap->timeout = $timeout;
+            $this->clienteSoap->response_timeout = $timeout;
+        }
+
         $param = array('codigoIDBoleto'=>$codigoIDBoleto);
         $request = $this->clienteSoap->call(self::WSBOLETO_SERVICO_OBTER_SITUACAO, 
             array('identificacao'=>$param));
         $erro = $this->clienteSoap->getError();
         
+        if ($timeout !== null) {
+            $this->clienteSoap->timeout = $timeoutAnterior;
+            $this->clienteSoap->response_timeout = $responseTimeoutAnterior;
+        }
+
         if ($erro) {
             $return['value'] = utf8_encode($erro) . ' - ' . $this->obterDetalheErro($this->clienteSoap->response);
         } else {
@@ -189,8 +202,5 @@ class Boleto {
         }
         
         return $return;
-        
     }
-
 }
-
